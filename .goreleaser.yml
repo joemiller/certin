@@ -59,18 +59,6 @@ changelog:
       - Merge pull request
       - Merge branch
 
-brews:
-  - ids:
-      - archives
-    repository:
-      owner: joemiller
-      name: homebrew-taps
-    commit_author:
-      name: joe miller
-      email: certin@joemiller.me
-    directory: Formula
-    homepage: "https://github.com/joemiller/certin"
-    description: "Certin is a Go library and CLI for quickly creating keys and certificates for use as test fixtures."
 # TODO(joem): re-enable docker builds and add a multi-arch manifest. Also switch to ghcr.io
 # dockers:
 #   # primary docker image for amd64 arch

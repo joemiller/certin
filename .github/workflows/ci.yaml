@@ -16,12 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@971e284b6050e8a5849b72094c50ab08da042db8 # v6
+        uses: golangci/golangci-lint-action@v9.3.0
 
   test:
     strategy:
@@ -31,12 +31,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5
+        uses: actions/setup-go@v7.1.0
         with:
           go-version: ${{ matrix.go-version }}
 
@@ -48,14 +48,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Check goreleaser's Configuration
-        uses: goreleaser/goreleaser-action@9ed2f89a662bf1735a48bc8557fd212fa902bebf # v6
+        uses: goreleaser/goreleaser-action@v7.3.0
         with:
-          version: latest
+          version: v2.20.7
           args: check
 
   release-test:
@@ -65,17 +65,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5
+        uses: actions/setup-go@v7.1.0
+        with:
+          cache: false
 
       - name: Install GoReleaser
         if: startsWith(runner.os, 'Linux')
-        uses: goreleaser/goreleaser-action@v2
+        uses: goreleaser/goreleaser-action@v7.3.0
         with:
+          version: v2.20.7
           install-only: true
 
       - run: make snapshot
+
+  # The one required check. Matrix job names change with the Go versions, and
+  # GitHub counts a job that was skipped after a failure as passed.
+  ci:
+    needs: [lint, test, goreleaser-check, release-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
