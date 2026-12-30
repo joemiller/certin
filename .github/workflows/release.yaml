@@ -14,6 +14,8 @@ permissions: {}
 
 jobs:
   release:
+    # workflow_dispatch can start this workflow on any branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     permissions:
