@@ -89,12 +89,15 @@ jobs:
 
       - run: make snapshot
 
-  # The one required check. Matrix job names change with the Go versions, and
-  # GitHub counts a job that was skipped after a failure as passed.
+  # The one required check. GitHub counts a skipped job as passed, so this job
+  # checks the results. Only release-test is skipped, and only on main.
   ci:
     needs: [lint, test, goreleaser-check, release-test]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - if: >-
+          contains(needs.*.result, 'failure') ||
+          contains(needs.*.result, 'cancelled') ||
+          (github.ref != 'refs/heads/main' && contains(needs.*.result, 'skipped'))
         run: exit 1
