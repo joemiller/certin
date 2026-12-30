@@ -10,30 +10,30 @@ on:
       - '**.go'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   release:
+    # workflow_dispatch can start this workflow on any branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # autotag must see the tag of the previous release, so wait for it to finish
+    concurrency:
+      group: release
+      cancel-in-progress: false
 
     permissions:
-      contents: write
-      packages: write
+      contents: write # create the release and its tag
 
     steps:
-      - name: login to ghcr.io
-        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5
+        uses: actions/setup-go@v7.1.0
         with:
           cache: false
 
@@ -41,28 +41,26 @@ jobs:
         run: |
           make test
 
-      # setup qemu and buildx for cross-builds (arm64)
-      - name: Set up QEMU (for arm64 builds)
-        uses: docker/setup-qemu-action@49b3bc8e6bdd4a60e6116a5414239cba5943d3cf # v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@6524bf65af31da8d45b59e8c27de4bd072b392f5 # v3
-        with:
-          cache-binary: false
-
       - name: Install GoReleaser
-        uses: goreleaser/goreleaser-action@v2
+        uses: goreleaser/goreleaser-action@v7.3.0
         with:
+          version: v2.20.7
           install-only: true
 
       - name: run autotag to increment version
+        env:
+          AUTOTAG_VERSION: v1.4.3
+          AUTOTAG_SHA256: 85e7ec97d732800bb838085fd3f2e19b2aa2ee3a8da0db7fd0aaf4113a279f3a
         run: |
-          curl -sL https://git.io/autotag-install | sudo sh -s -- -b /usr/local/bin
-          autotag
+          curl -fsSLo "$RUNNER_TEMP/autotag" \
+            "https://github.com/autotag-dev/autotag/releases/download/${AUTOTAG_VERSION}/autotag_linux_amd64"
+          echo "${AUTOTAG_SHA256}  $RUNNER_TEMP/autotag" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/autotag"
+          "$RUNNER_TEMP/autotag"
 
       - name: build and push release artifacts
         env:
-          GITHUB_TOKEN: ${{ secrets.BREW_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           make deps
           make release
