@@ -17,6 +17,10 @@ jobs:
     # workflow_dispatch can start this workflow on any branch
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # autotag must see the tag of the previous release, so wait for it to finish
+    concurrency:
+      group: release
+      cancel-in-progress: false
 
     permissions:
       contents: write # create the release and its tag
